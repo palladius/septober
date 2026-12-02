@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.5] - 2026-12-02
+
+### Security
+- 🛡️ **Upgrade `septober_v8` Rails & ActiveStorage to `8.0.5.2`**: bumped `rails`/`activestorage` from `8.0.4` to `8.0.5.2` (plus `nokogiri 1.19.7`, `loofah 2.25.3`, `rails-html-sanitizer 1.7.2`) to remediate `CVE-2026-66066`.
+- 🧹 **Remove stale legacy `actionpack` 3.0.x `Gemfile.lock` files (`CVE-2013-0156`)**: removed unused root `Gemfile.lock` (production `Dockerfile.quick` uses the pre-baked base image) and unused vendored dev lockfiles under `vendor/bundle/ruby/2.3.0/gems/*/Gemfile.lock` and `vendor/plugins/ric_addons/lib/generators/ricky-generators/Gemfile.lock`.
+
 ## [2.5.05] - 2026-11-04
 
 ### Added
