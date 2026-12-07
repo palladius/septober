@@ -1,22 +1,16 @@
 <%
   @quick_todo = Todo.new
-	# description = 'Welcome to quick add. Try the following titles:
-	# 	"Improtant ticket!!"
-	# 	"--low pri ticket"
-	# 	"call mum by tomorrow"
-	# 	...
-	# '
 %>
-<div class='todo_oneline' >
+<div class="todo_oneline sept-quick-add">
 <%= form_for @quick_todo do |f| %>
   <%= f.error_messages %>
-  <p><%#= t(:quick_create) %>
-    <%= f.text_field :name %>
-    Prio: <%= f.select :priority, 1..5, :default => 3 %>
-    Proj: <%= f.collection_select(:project_id , Project.find_all_by_user_id_and_active(current_user.id,true, :order => "id") , :id, :name , :include_blank => false ) rescue "((ProjErr: #{$!}))" %>
-<!--
-    Due: <%#= f.date_select(:due) rescue "((DueErr: #{$!}))" %>
--->
-<%= f.submit 'Add Todo' %></p>
+  <p class="sept-quick-add-row">
+    <%= f.text_field :name, :placeholder => 'Quick add a new todo…', :class => 'sept-quick-input' %>
+    <label class="sept-quick-label" for="todo_priority">Prio</label>
+    <%= f.select :priority, google_priority_select_options, :selected => 3, :default => 3 %>
+    <label class="sept-quick-label" for="todo_project_id">Proj</label>
+    <%= f.collection_select(:project_id, Project.find_all_by_user_id_and_active(current_user.id, true, :order => 'id'), :id, :name, :include_blank => false) rescue "((ProjErr: #{$!}))" %>
+    <%= f.submit '+ Add Todo', :class => 'sept-quick-submit' %>
+  </p>
 <% end if logged_in? %>
 </div>

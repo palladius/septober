@@ -1,13 +1,22 @@
-<table width='100%' border="0" >
-  <tr width='100%' >
-    <th>Actions</th>
-    <th>Todos</th>
-    <th>Due</th>
-    <th>Options</th>
-  </tr>
-  <% for todo in @todos %>
-	<%= render :partial => "todos/tr_line", :locals => { :todo => todo , :parity => :odd_even_todo } %>
-  <% end %>
-</table>
+<div class="sept-list-shell">
+  <table class="sept-todos-table" border="0">
+    <thead>
+      <tr>
+        <th class="col-actions">Priority</th>
+        <th class="col-todo">Todo</th>
+        <th class="col-due">Due</th>
+        <th class="col-options">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% for todo in @todos %>
+        <%= render :partial => 'todos/tr_line', :locals => { :todo => todo, :parity => :odd_even_todo } %>
+      <% end %>
+    </tbody>
+  </table>
+</div>
 
-<p><%=t :New %><%= iconed_link_to :Todo, new_todo_path(todo) %></p>
+<div class="sept-list-footer">
+  <%= link_to '＋ New Detailed Todo', new_todo_path(nil), :class => 'sept-footer-cta' %>
+  <%= link_to '🧠 Open Top of Mind (/tom)', '/tom', :class => 'sept-footer-cta sept-footer-tom' %>
+</div>

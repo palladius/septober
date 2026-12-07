@@ -19,10 +19,14 @@
       <%= render :partial => 'layouts/header' %>
     </div>
     <div id="container" >
-      <%= render "projects/upright_links" %>
-      <%= render "layouts/upright_agents" %>
-      <%= render "projects/upleft_links" %>
-      <%= render 'todos/oneline_create' %>
+      <% unless respond_to?(:controller_name) && controller_name == 'tom' %>
+        <div class="sept-controls-stack">
+          <%= render "projects/upright_links" %>
+          <%= render "layouts/upright_agents" %>
+          <%= render "projects/upleft_links" %>
+          <%= render 'todos/oneline_create' %>
+        </div>
+      <% end %>
       <% flash.each do |name, msg| %>
         <%= content_tag :div, msg, :id => "flash_#{name}" %>
       <% end %>

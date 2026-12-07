@@ -1,39 +1,41 @@
 <%
-  @my_projects_filters = %w{active inactive due_today show_hidden }
-  existing_params_query_string = params.map{|k,v| "#{k}=#{v}" if k=='add_filter'}.join('&')
+  @my_projects_filters = %w{active inactive due_today show_hidden}
   @default_initial_filters = ['active']
-	
+
   def update_session(params)
-	session[:todo_filters] ||= @default_initial_filters # initializer
-	session[:todo_filters] << params[:add_filter] if params[:add_filter]
-	session[:todo_filters].uniq!
-	session[:todo_filters].delete(params[:remove_filter]) if params[:remove_filter]
-	session[:todo_filters]
-	return nil
+    session[:todo_filters] ||= @default_initial_filters
+    session[:todo_filters] << params[:add_filter] if params[:add_filter]
+    session[:todo_filters].uniq!
+    session[:todo_filters].delete(params[:remove_filter]) if params[:remove_filter]
+    session[:todo_filters]
+    return nil
   end
-	
+
   def new_path(filter)
-	p = params.delete_if{|k,v| k.to_s.match /^(action|controller)$/ } 
-	p = session[:todo_filters].include?( filter.to_s ) ?
- 		p.merge( {:remove_filter => filter }).delete_if{|k,v| k.match /add_filter/ } : # I have this already
- 		p.merge( {:add_filter => filter })
-	params_query_string = p.map{|k,v| "#{k}=#{v}" }.join('&')
-  	"/todos?#{params_query_string}"
+    p = params.dup
+    p.delete_if { |k, _v| k.to_s.match(/^(action|controller)$/) }
+    p = session[:todo_filters].include?(filter.to_s) ?
+      p.merge({ :remove_filter => filter }).delete_if { |k, _v| k.to_s.match(/add_filter/) } :
+      p.merge({ :add_filter => filter })
+    params_query_string = p.map { |k, v| "#{k}=#{v}" }.join('&')
+    "/todos?#{params_query_string}"
   end
 
   update_session(params)
   $debug_info[:session_todo_filters] = session[:todo_filters].join(', ')
 %>
 <% if logged_in? %>
-<div class='project_options' align='left' style='font-size:x-small' >
-	<b><%= link_to('all', todos_url) if params[:add_project] %></b>
-	<% @my_projects_filters.each do |filter| %>
-		<%= session[:todo_filters].include?(filter.to_s) ? 
-			content_tag(:b, link_to(render_filter(filter),new_path(filter)) ) : # emphasize but unlink
-			#link_to(render_filter(filter),"/todos?add_filter=#{filter}&#{existing_params_query_string}")  # linking
-			content_tag(:i, link_to(render_filter(filter),new_path(filter)))  # linking
-		%>
-	<% end %>
-	
+<div class="sept-toolbar-row sept-status-filters">
+  <span class="sept-bar-label">🔎 View</span>
+  <div class="sept-bar-chips">
+    <% @my_projects_filters.each do |filter| %>
+      <% active_f = session[:todo_filters].include?(filter.to_s) %>
+      <%= link_to(
+            render_filter(filter).to_s.tr('_', ' '),
+            new_path(filter),
+            :class => "sept-filter-chip #{active_f ? 'is-active' : ''}"
+          ) %>
+    <% end %>
+  </div>
 </div>
 <% end %>

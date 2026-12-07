@@ -1,0 +1,129 @@
+<%
+  todos_by_id = @tom_todos.index_by { |t| t.id.to_i }
+  crunch_ok = @crunch && @crunch[:ok]
+  raw_err = (@crunch && @crunch[:error]) ? @crunch[:error].to_s.strip : ""
+  clean_err_detail = raw_err.sub(/\Aerror,\s*gemini broken\s*/i, "").sub(/\A\((.*)\)\z/, '\1').strip
+  gp_style = lambda do |db_prio|
+    case db_prio.to_i
+    when 5 then ["P0", "background:#ef4444;color:#fff;border:1.5px solid #fca5a5;"]
+    when 4 then ["P1", "background:rgba(249,115,22,0.22);color:#fdba74;border:1.5px solid #f97316;"]
+    when 3 then ["P2", "background:rgba(234,179,8,0.2);color:#fde047;border:1.5px solid #eab308;"]
+    when 2 then ["P3", "background:rgba(34,197,94,0.2);color:#86efac;border:1.5px solid #22c55e;"]
+    else        ["P4", "background:rgba(16,185,129,0.16);color:#6ee7b7;border:1.5px solid #10b981;"]
+    end
+  end
+  render_prose = lambda do |text|
+    escaped = ERB::Util.html_escape(text.to_s.strip)
+    escaped.gsub(/(?:\(\s*\[#(\d+)\]\s*\)|\[#(\d+)\])/) do
+      tid = ($1 || $2).to_i
+      t = todos_by_id[tid]
+      if t
+        code, st = gp_style.call(t.priority)
+        short = t.name.to_s.strip
+        short = "#{short[0, 22].rstrip}…" if short.length > 24
+        "<a href=\"/todos/#{tid}\" class=\"inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/40 text-indigo-100 text-xs font-semibold no-underline mx-0.5\"><span style=\"#{st}\" class=\"px-1 rounded text-[10px] font-bold font-mono\">#{code}</span><span class=\"font-mono text-indigo-300\">##{tid}</span><span>#{ERB::Util.html_escape(short)}</span></a>"
+      else
+        "<a href=\"/todos/#{tid}\" class=\"text-indigo-300 font-mono\">##{tid}</a>"
+      end
+    end.html_safe
+  end
+%>
+<div class="max-w-5xl mx-auto px-4 py-6 space-y-5">
+  <div class="card flex flex-wrap items-start justify-between gap-4">
+    <div class="space-y-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold text-white" style="background:linear-gradient(135deg,#ef4444,#9333ea);">🧠 TOP OF MIND</span>
+        <% if crunch_ok && @crunch[:provider] != "none" %>
+          <span class="text-xs font-mono text-slate-400">✨ <%= @crunch[:model] %> · <%= @crunch[:provider] %></span>
+        <% end %>
+      </div>
+      <h1 class="text-2xl font-extrabold"><%= crunch_ok && @crunch[:headline].present? ? @crunch[:headline] : "Priorità di adesso: P0 & ultime #{@hours} ore" %></h1>
+      <div class="flex flex-wrap gap-2 text-xs text-slate-300">
+        <span class="px-2 py-1 rounded-lg bg-slate-800/70 border border-slate-700"><strong><%= @p0_todos.size %></strong> P0 attivi</span>
+        <span class="px-2 py-1 rounded-lg bg-slate-800/70 border border-slate-700">🕒 <strong><%= @recent_todos.size %></strong> ultime <%= @hours %>h</span>
+        <span class="px-2 py-1 rounded-lg bg-slate-800/70 border border-slate-700">📌 <strong><%= @tom_todos.size %></strong> in focus</span>
+      </div>
+    </div>
+    <div class="flex flex-col items-end gap-2">
+      <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-700 text-xs font-mono">
+        <% [24, 48, 72].each do |h| %>
+          <%= link_to "#{h}h", tom_path(hours: h), class: "px-2.5 py-1 rounded-md font-bold #{@hours == h ? 'bg-indigo-600 text-white' : 'text-slate-400'}" %>
+        <% end %>
+      </div>
+      <div class="flex gap-2">
+        <%= link_to "↻ Rigenera", tom_path(hours: @hours, refresh: 1), class: "px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white" %>
+        <%= link_to "← Tutti i Todo", todos_path, class: "px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-200" %>
+      </div>
+    </div>
+  </div>
+
+  <% unless crunch_ok %>
+    <div class="rounded-xl p-4 border-2 border-red-500 bg-red-950/40">
+      <h2 class="font-mono font-extrabold text-red-200 text-lg">⚠️ error, gemini broken</h2>
+      <% if clean_err_detail.present? %>
+        <p class="font-mono text-xs text-red-300 mt-1"><%= clean_err_detail %></p>
+      <% end %>
+      <p class="text-xs text-slate-300 mt-2">Configura <code>GEMINI_API_KEY</code> (o Vertex AI su Cloud Run) e clicca <strong>Rigenera</strong>.</p>
+    </div>
+  <% else %>
+    <div class="card border-l-4 border-l-indigo-400 space-y-3">
+      <p class="text-base leading-relaxed"><%= render_prose.call(@crunch[:intro_italiano]) %></p>
+      <% if @crunch[:grouping_strategy].present? %>
+        <div class="text-xs text-indigo-200 bg-indigo-500/10 border border-indigo-400/30 rounded-lg px-3 py-2">
+          🧭 <strong>Classificazione scelta da Gemini:</strong> <%= @crunch[:grouping_strategy] %>
+        </div>
+      <% end %>
+    </div>
+
+    <% Array(@crunch[:clusters]).each do |cl| %>
+      <div class="card space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold"><%= cl[:emoji] %> <%= cl[:title] %></h2>
+          <span class="text-xs font-mono text-slate-400"><%= cl[:items].size %></span>
+        </div>
+        <p class="text-sm text-slate-300 leading-relaxed"><%= render_prose.call(cl[:narrative_italiano]) %></p>
+        <ul class="space-y-2">
+          <% cl[:items].each do |item| %>
+            <% t = item[:todo]; code, st = gp_style.call(t.priority) %>
+            <li class="flex items-start justify-between gap-3 p-3 rounded-lg bg-slate-900/60 border border-slate-800">
+              <div class="flex items-start gap-2.5">
+                <span style="<%= st %>" class="px-1.5 py-0.5 rounded-md font-mono text-xs font-extrabold"><%= code %></span>
+                <div>
+                  <%= link_to t.name, "/todos/#{t.id}", class: "font-semibold text-sm hover:underline" %>
+                  <%= link_to "##{t.id}", "/todos/#{t.id}", class: "ml-1 text-xs font-mono text-indigo-300" %>
+                  <% if item[:why_now].present? %>
+                    <p class="text-xs text-slate-400 mt-0.5"><%= item[:why_now] %></p>
+                  <% end %>
+                </div>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <% if @crunch[:closing_italiano].present? %>
+      <div class="card border border-emerald-500/40 bg-emerald-950/20">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-1">🎯 Prossima mossa (15 min)</div>
+        <p class="text-sm leading-relaxed"><%= render_prose.call(@crunch[:closing_italiano]) %></p>
+      </div>
+    <% end %>
+  <% end %>
+
+  <div class="card space-y-2">
+    <h3 class="text-sm font-bold">📋 P0 &amp; ultime <%= @hours %> ore (<%= @tom_todos.size %>)</h3>
+    <ul class="space-y-1.5">
+      <% @tom_todos.each do |t| %>
+        <% code, st = gp_style.call(t.priority) %>
+        <li class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-900/50 border border-slate-800">
+          <div class="flex items-center gap-2">
+            <span style="<%= st %>" class="px-1.5 py-0.5 rounded-md font-mono text-xs font-extrabold"><%= code %></span>
+            <%= link_to t.name, "/todos/#{t.id}", class: "text-sm font-semibold hover:underline" %>
+            <%= link_to "##{t.id}", "/todos/#{t.id}", class: "text-xs font-mono text-indigo-300" %>
+          </div>
+          <span class="text-xs text-slate-400"><%= t.project&.name %></span>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</div>

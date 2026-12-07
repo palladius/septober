@@ -1,31 +1,31 @@
 <%
   $debug_info[:sessions] = session
-  @base_models = $APP.fetch :base_models , %w{ ric_addons#how_to_add_base_models }
+  @base_models = $APP.fetch :base_models , %w{ todos projects tags }
+  cur_ctrl = respond_to?(:controller_name) ? controller_name.to_s : ''
+  is_tom   = (cur_ctrl == 'tom')
+  is_todos = (!is_tom && (cur_ctrl == 'todos' || cur_ctrl.empty?))
 %>
-    <!-- i due margin left e right sono per centrare la tabella https://www.w3schools.com/howto/howto_css_table_center.asp*/ 2020 :) -->
-<table border='0' width='80%' class='header_table' 
-	BACKGROUND="/images/logo-banner.png"
-	style="background-color: rgba(255, 255, 255, 0.92); background-repeat:no-repeat; margin-left: auto; margin-right: auto; border-radius: 8px; padding: 6px 12px;"
->
-	<tr>
-		<td align='center' width='80%' >
-			<%= link_to( '<b>Home</b>'.html_safe ,"/") %> 
-			<% @base_models.each do |model| %> 
-				<%= link_to(model.capitalize,"/#{model.gsub(/#/,'/')}") %>
-			<% end %> 
-		</td>
-		<td align='right' >
-			<%= render :partial => 'ric_addons/minimal_search_form' %>
-		</td>
-	</tr>
-	<tr>
-		<td colspan=''>
-			<h2><a href='/'><%=$APP_NAME%></a> </h2>
-			"<i><b><%= $APP_HEADLINE %></i></b>"
-		</td>
-		<td valign='top' >
-			<%= render :partial => 'layouts/nifty_login' %>
-		</td>
-	</tr>
-</table>
-
+<header class="sept-header">
+  <div class="sept-header-top">
+    <nav class="sept-nav" aria-label="Main navigation">
+      <%= link_to 'Home', '/', :class => 'sept-nav-pill' %>
+      <%= link_to '🧠 Top of Mind', '/tom', :class => "sept-nav-pill sept-nav-tom #{is_tom ? 'is-current' : ''}", :title => 'Top of Mind: P0 + ultimi 24-48h analizzati da Gemini' %>
+      <% @base_models.each do |model| %>
+        <% model_active = (model.to_s == 'todos' && is_todos) || (cur_ctrl == model.to_s) %>
+        <%= link_to model.capitalize, "/#{model.gsub(/#/, '/')}", :class => "sept-nav-pill #{model_active ? 'is-current' : ''}" %>
+      <% end %>
+    </nav>
+    <div class="sept-header-right">
+      <div class="sept-search-wrap">
+        <%= render :partial => 'ric_addons/minimal_search_form' %>
+      </div>
+      <div class="sept-login-wrap">
+        <%= render :partial => 'layouts/nifty_login' %>
+      </div>
+    </div>
+  </div>
+  <div class="sept-header-brand">
+    <h2 class="sept-brand-title"><a href="/"><%= $APP_NAME %></a></h2>
+    <p class="sept-brand-tagline"><%= $APP_HEADLINE %></p>
+  </div>
+</header>

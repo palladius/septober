@@ -1,5 +1,6 @@
 Rails.application.routes.draw do
   root "todos#index"
+  get "tom", to: "tom#index", as: :tom
 
   get "login", to: "sessions#new", as: :login
   post "login", to: "sessions#create"

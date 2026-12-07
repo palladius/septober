@@ -1,0 +1,181 @@
+<%
+  todos_by_id = {}
+  Array(@tom_todos).each { |t| todos_by_id[t.id.to_i] = t }
+  crunch_ok = @crunch && @crunch[:ok]
+  raw_err = (@crunch && @crunch[:error]) ? @crunch[:error].to_s.strip : ''
+  clean_err_detail = raw_err.sub(/\Aerror,\s*gemini broken\s*/i, '').sub(/\A\((.*)\)\z/, '\1').strip
+%>
+<div class="tom-page">
+  <section class="tom-hero">
+    <div class="tom-hero-main">
+      <div class="tom-eyebrow">
+        <span class="tom-eyebrow-badge">🧠 TOP OF MIND</span>
+        <% if crunch_ok && @crunch[:provider] && @crunch[:provider] != 'none' %>
+          <span class="tom-model-chip">✨ <%= ERB::Util.html_escape(@crunch[:model].to_s) %> · <%= ERB::Util.html_escape(@crunch[:provider].to_s) %></span>
+        <% end %>
+        <% if @from_cache %>
+          <span class="tom-cache-chip">⚡ cached</span>
+        <% end %>
+      </div>
+      <h1 class="tom-title">
+        <% if crunch_ok && !@crunch[:headline].to_s.empty? %>
+          <%= ERB::Util.html_escape(@crunch[:headline].to_s) %>
+        <% else %>
+          Priorità di adesso: P0 &amp; ultime <%= @hours %> ore
+        <% end %>
+      </h1>
+      <div class="tom-kpi-row">
+        <span class="tom-kpi tom-kpi-p0"><%= render_google_priority_pill(5, :size => :sm) %> <strong><%= @p0_todos.size %></strong> P0 attivi</span>
+        <span class="tom-kpi tom-kpi-recent">🕒 <strong><%= @recent_todos.size %></strong> creati nelle ultime <%= @hours %>h</span>
+        <span class="tom-kpi tom-kpi-total">📌 <strong><%= @tom_todos.size %></strong> in focus</span>
+      </div>
+    </div>
+
+    <div class="tom-hero-controls">
+      <div class="tom-window-group" role="group" aria-label="Finestra temporale">
+        <% [24, 48, 72].each do |h| %>
+          <%= link_to "#{h}h", "/tom?hours=#{h}", :class => "tom-window-btn #{@hours.to_i == h ? 'is-active' : ''}" %>
+        <% end %>
+      </div>
+      <div class="tom-actions-row">
+        <%= link_to '↻ Rigenera', "/tom?hours=#{@hours}&refresh=1", :class => 'tom-btn-primary', :title => 'Forza una nuova analisi Gemini' %>
+        <%= link_to '← Tutti i Todo', todos_url, :class => 'tom-btn-ghost' %>
+      </div>
+    </div>
+  </section>
+
+  <% unless crunch_ok %>
+    <section class="tom-error-card" role="alert">
+      <div class="tom-error-head">
+        <span class="tom-error-icon">⚠️</span>
+        <div>
+          <h2 class="tom-error-title">error, gemini broken</h2>
+          <% unless clean_err_detail.empty? %>
+            <p class="tom-error-detail"><%= ERB::Util.html_escape(clean_err_detail) %></p>
+          <% end %>
+        </div>
+      </div>
+      <p class="tom-error-hint">
+        Configura <code>GEMINI_API_KEY</code> su Cloud Run (oppure abilita Vertex AI sul service account Cloud Run) e clicca <strong>Rigenera</strong>. Nel frattempo ecco tutti i tuoi <strong>P0</strong> e i todo delle ultime <strong><%= @hours %> ore</strong> pronti qui sotto.
+      </p>
+    </section>
+  <% end %>
+
+  <% if crunch_ok %>
+    <section class="tom-briefing-card">
+      <div class="tom-briefing-lead">
+        <%= render_tom_prose(@crunch[:intro_italiano], todos_by_id) %>
+      </div>
+      <% unless @crunch[:grouping_strategy].to_s.empty? %>
+        <div class="tom-strategy-pill">
+          <span class="tom-strategy-icon">🧭</span>
+          <span><strong>Classificazione scelta da Gemini:</strong> <%= ERB::Util.html_escape(@crunch[:grouping_strategy].to_s) %></span>
+        </div>
+      <% end %>
+    </section>
+
+    <% clusters = Array(@crunch[:clusters]) %>
+    <% unless clusters.empty? %>
+      <div class="tom-clusters-grid">
+        <% clusters.each do |cl| %>
+          <article class="tom-cluster-card tone-<%= ERB::Util.html_escape(cl[:priority_tone].to_s) %>">
+            <header class="tom-cluster-head">
+              <span class="tom-cluster-emoji"><%= ERB::Util.html_escape(cl[:emoji].to_s) %></span>
+              <h2 class="tom-cluster-title"><%= ERB::Util.html_escape(cl[:title].to_s) %></h2>
+              <span class="tom-cluster-count"><%= cl[:items].size %></span>
+            </header>
+
+            <% unless cl[:narrative_italiano].to_s.empty? %>
+              <p class="tom-cluster-narrative"><%= render_tom_prose(cl[:narrative_italiano], todos_by_id) %></p>
+            <% end %>
+
+            <ul class="tom-cluster-items">
+              <% cl[:items].each do |item| %>
+                <% t = item[:todo] %>
+                <% r_list = (@tom_reasons && @tom_reasons[t.id]) ? @tom_reasons[t.id] : [] %>
+                <li class="tom-item-row">
+                  <div class="tom-item-left">
+                    <%= render_google_priority_pill(t.priority, :size => :sm) %>
+                    <div class="tom-item-copy">
+                      <div class="tom-item-title-line">
+                        <%= link_to(ERB::Util.html_escape(t.name.to_s), "/todos/#{t.id}", :class => 'tom-item-link') %>
+                        <%= link_to "##{t.id}", "/todos/#{t.id}", :class => 'tom-id-anchor' %>
+                      </div>
+                      <% unless item[:why_now].to_s.empty? %>
+                        <p class="tom-item-why"><%= ERB::Util.html_escape(item[:why_now].to_s) %></p>
+                      <% end %>
+                    </div>
+                  </div>
+                  <div class="tom-item-right">
+                    <% if t.respond_to?(:project) && t.project %>
+                      <%= render_project_pill(t.project) %>
+                    <% end %>
+                    <% if r_list.include?(:recent) && !r_list.include?(:p0) %>
+                      <span class="tom-reason-chip">🕒 &lt;<%= @hours %>h</span>
+                    <% end %>
+                    <%= render_duetime(t) %>
+                  </div>
+                </li>
+              <% end %>
+            </ul>
+          </article>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% unless @crunch[:closing_italiano].to_s.empty? %>
+      <section class="tom-closing-card">
+        <span class="tom-closing-icon">🎯</span>
+        <div class="tom-closing-body">
+          <div class="tom-closing-label">Prossima mossa (prossimi 15 minuti)</div>
+          <p class="tom-closing-text"><%= render_tom_prose(@crunch[:closing_italiano], todos_by_id) %></p>
+        </div>
+      </section>
+    <% end %>
+  <% end %>
+
+  <section class="tom-raw-section <%= crunch_ok ? 'is-compact' : '' %>">
+    <div class="tom-raw-head">
+      <h3 class="tom-raw-title">
+        <%= crunch_ok ? "📋 Indice rapido P0 &amp; ultime #{@hours}h" : "🔥 I tuoi P0 e Todo delle ultime #{@hours} ore (modalità diretta)" %>
+      </h3>
+      <span class="tom-raw-meta"><%= @tom_todos.size %> todo · aggiornato alle <%= (@generated_at || Time.now).strftime('%H:%M') %></span>
+    </div>
+
+    <% if @tom_todos.empty? %>
+      <p class="tom-empty-msg">Nessun P0 attivo e nessun nuovo todo nelle ultime <%= @hours %> ore.</p>
+    <% else %>
+      <ul class="tom-raw-list">
+        <% @tom_todos.each do |t| %>
+          <% r_list = (@tom_reasons && @tom_reasons[t.id]) ? @tom_reasons[t.id] : [] %>
+          <li class="tom-raw-row <%= t.priority.to_i >= 5 ? 'is-p0' : '' %> <%= crunch_ok ? 'is-dense' : '' %>">
+            <div class="tom-raw-left">
+              <%= render_google_priority_pill(t.priority, :size => :sm) %>
+              <div class="tom-raw-copy">
+                <div class="tom-item-title-line">
+                  <%= link_to(ERB::Util.html_escape(t.name.to_s), "/todos/#{t.id}", :class => 'tom-item-link') %>
+                  <%= link_to "##{t.id}", "/todos/#{t.id}", :class => 'tom-id-anchor' %>
+                </div>
+                <% unless crunch_ok %>
+                  <% clean_d = clean_todo_index_description(t) %>
+                  <% if clean_d %>
+                    <p class="tom-raw-desc"><%= ERB::Util.html_escape(clean_d) %></p>
+                  <% end %>
+                <% end %>
+              </div>
+            </div>
+            <div class="tom-raw-right">
+              <% if t.respond_to?(:project) && t.project %>
+                <%= render_project_pill(t.project) %>
+              <% end %>
+              <% if r_list.include?(:recent) %>
+                <span class="tom-reason-chip">🕒 ultime <%= @hours %>h</span>
+              <% end %>
+              <%= render_duetime(t) %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+</div>

@@ -1,18 +1,20 @@
 <% if logged_in? && current_user.human? %>
-<div class='agents_synoptic' align='right' style='font-size:x-small; margin-top: 4px; margin-bottom: 6px;'>
-  <span title="Autonomous AI Copilots">🤖 <b>Agents:</b></span>
-  <%= link_to("all", todos_url, :style => (params[:agent_id].blank? ? "font-weight:bold;" : "")) %>
-  <% current_user.agents.each do |ag| %>
-    <% short_name = ag.username.split('.').last.capitalize %>
-    <% active_link = (params[:agent_id].to_s == ag.id.to_s) %>
-    <%= link_to(
-          "#{ag.respond_to?(:resolved_agent_icon) ? ag.resolved_agent_icon : (ag.agent_icon || '🤖')} #{short_name}",
-          todos_path(:agent_id => ag.id),
-          :title => "Filter by agent #{ag.username} on #{ag.agent_host}",
-          :style => (active_link ? "font-weight:bold; text-decoration:underline; padding:1px 4px;" : "padding:1px 4px;")
-        )
-    %>
-  <% end %>
-  <%= link_to("+ New Agent", edit_current_user_path, :title => "Provision or manage sub-agents", :style => "font-weight: bold; margin-left: 6px;") %>
+<div class="sept-toolbar-row sept-agents-bar">
+  <span class="sept-bar-label" title="Autonomous AI Copilots">🤖 Agents</span>
+  <div class="sept-bar-chips">
+    <%= link_to('All', todos_url, :class => "sept-filter-chip #{params[:agent_id].blank? ? 'is-active' : ''}") %>
+    <% current_user.agents.each do |ag| %>
+      <% short_name = ag.username.split('.').last.capitalize %>
+      <% active_link = (params[:agent_id].to_s == ag.id.to_s) %>
+      <% icon_glyph = ag.respond_to?(:resolved_agent_icon) ? ag.resolved_agent_icon : (ag.agent_icon || '🤖') %>
+      <%= link_to(
+            "#{icon_glyph} #{short_name}".html_safe,
+            todos_path(:agent_id => ag.id),
+            :title => "Filter by agent #{ag.username} on #{ag.agent_host}",
+            :class => "sept-filter-chip #{active_link ? 'is-active' : ''}"
+          ) %>
+    <% end %>
+    <%= link_to '+ New Agent', edit_current_user_path, :title => 'Provision or manage sub-agents', :class => 'sept-filter-chip sept-chip-add' %>
+  </div>
 </div>
 <% end %>
