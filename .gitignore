@@ -39,3 +39,6 @@ septober_v8/log/*
 septober_v8/tmp/*
 **/master.key
 **/.kamal/secrets
+.cache/
+.env
+Dockerfile.mysql-base.private
