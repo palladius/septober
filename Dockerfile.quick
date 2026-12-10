@@ -1,5 +1,12 @@
 FROM gcr.io/ric-cccwiki/septober-mysql:2.3.12
 
+# Remediate CVE-2018-17456 (remove vulnerable Debian git 1:2.1.4-2.1 from base image)
+RUN dpkg --purge --force-depends git \
+  && (dpkg --purge --force-depends git-man || true) \
+  && rm -rf /usr/bin/git /usr/lib/git-core /var/lib/apt/lists/* \
+  && ! (dpkg -s git 2>/dev/null | grep -q "install ok") \
+  && ! test -e /usr/bin/git
+
 WORKDIR /var/www/septober/
 COPY config/database.yml /var/www/septober/config/database.yml
 COPY config/routes.rb /var/www/septober/config/routes.rb

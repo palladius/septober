@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.7] - 2026-12-10
+
+### Security
+- 🛡️ **Persist `CVE-2018-17456` fix in `Dockerfile.quick`**: permanently purge legacy `git`/`git-man` (`1:2.1.4-2.1`) from the `septober-mysql:2.3.12` base image during every build so deploys never re-introduce the vulnerability.
+
 ## [2.6.5] - 2026-12-02
 
 ### Security
