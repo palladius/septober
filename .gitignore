@@ -41,4 +41,7 @@ septober_v8/tmp/*
 **/.kamal/secrets
 .cache/
 .env
-Dockerfile.mysql-base.private
+private/Dockerfile.mysql-base
+private/config/database.yml
+private/.env.prod
+private/
