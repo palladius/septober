@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.05] - 2026-12-24
+
+### Security
+- **User-Scoped Tags (`TagsController`)**: Added `before_filter :login_required` and scoped `TagsController#index` and `TagsController#show` to `current_user.family_user_ids` via `todos` ownership join so tags and taggings are no longer leaked across users (Fixes #2). Updated `Dockerfile.quick` and added functional test coverage in `test/functional/tags_controller_test.rb`.
+
 ## [2.5.04] - 2026-09-06
 
 ### Documentation & Architecture
